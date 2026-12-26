@@ -17,10 +17,14 @@ import (
 const identityFile = "aether-masque.toml"
 
 // HasIdentity reports whether the engine's folder dir holds an identity, so
-// starting it needs no call to the WARP API.
+// starting it needs no call to the WARP API. An imported identity counts
+// too; when its file is damaged, EnsureImportedIdentity reports the error
+// instead of quietly registering another identity over it.
 func HasIdentity(dir string) bool {
-	info, err := os.Stat(filepath.Join(dir, identityFile))
-	return err == nil && info.Size() > 0
+	if info, err := os.Stat(filepath.Join(dir, identityFile)); err == nil && info.Size() > 0 {
+		return true
+	}
+	return HasImportedIdentity(dir)
 }
 
 // Register makes the engine register an identity in dir and exit, with no

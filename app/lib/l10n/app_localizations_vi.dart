@@ -2055,6 +2055,42 @@ class AppLocalizationsVi extends AppLocalizations {
   String get serviceYoutube => 'YouTube';
 
   @override
+  String get warpImport => 'Nhập cấu hình WARP';
+
+  @override
+  String get warpImportReplace => 'Thay thế cấu hình WARP';
+
+  @override
+  String get warpImportHint => 'Dán outbound Xray MASQUE, liên kết v2rayN masque hoặc usque config.json, hoặc chọn tệp.';
+
+  @override
+  String get warpImportPaste => 'Nội dung cấu hình';
+
+  @override
+  String get warpImportFile => 'Chọn tệp';
+
+  @override
+  String get warpImportEmpty => 'Dán cấu hình hoặc chọn tệp.';
+
+  @override
+  String get warpImportImported => 'Đã nhập cấu hình WARP';
+
+  @override
+  String get warpImportSuccess => 'Đã nhập. Hãy kiểm tra WARP.';
+
+  @override
+  String get warpImportReplaceTitle => 'Thay thế cấu hình WARP đã nhập?';
+
+  @override
+  String get warpImportReplaceHint => 'VPN phải tắt. Cấu hình mới sẽ thay thế danh tính đã nhập và cài đặt mạng của nó.';
+
+  @override
+  String get warpImportConfirm => 'Nhập';
+
+  @override
+  String get warpImportFileFailed => 'Không thể đọc tệp đã chọn.';
+
+  @override
   String get warpRules => 'Trang khác';
 
   @override

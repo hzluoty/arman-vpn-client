@@ -2075,6 +2075,42 @@ class AppLocalizationsFr extends AppLocalizations {
   String get serviceYoutube => 'YouTube';
 
   @override
+  String get warpImport => 'Importer la configuration WARP';
+
+  @override
+  String get warpImportReplace => 'Remplacer la configuration WARP';
+
+  @override
+  String get warpImportHint => 'Collez une sortie Xray MASQUE, un lien v2rayN masque ou un usque config.json, ou choisissez un fichier.';
+
+  @override
+  String get warpImportPaste => 'Texte de configuration';
+
+  @override
+  String get warpImportFile => 'Choisir un fichier';
+
+  @override
+  String get warpImportEmpty => 'Collez une configuration ou choisissez un fichier.';
+
+  @override
+  String get warpImportImported => 'Configuration WARP importée';
+
+  @override
+  String get warpImportSuccess => 'Importée. Testez WARP pour vérifier.';
+
+  @override
+  String get warpImportReplaceTitle => 'Remplacer la configuration WARP importée ?';
+
+  @override
+  String get warpImportReplaceHint => 'Le VPN doit être désactivé. La nouvelle configuration remplace l\'identité importée et ses réglages réseau.';
+
+  @override
+  String get warpImportConfirm => 'Importer';
+
+  @override
+  String get warpImportFileFailed => 'Impossible de lire le fichier choisi.';
+
+  @override
   String get warpRules => 'Autres sites';
 
   @override

@@ -111,6 +111,7 @@ void main() {
             },
           ),
           ('POST', '/api/backup/import') => (200, {'added': 1, 'updated': 1}),
+          ('POST', '/api/warp/import') => (200, {'imported': true}),
           ('POST', '/api/test') => (409, {'error': 'the proxy is not running'}),
           _ => (404, {'error': 'not found'}),
         };
@@ -134,6 +135,16 @@ void main() {
       }
       api.close();
       await server.close(force: true);
+    });
+
+    test('imports a WARP configuration through the local API', () async {
+      await api.importWarp('{"outbounds": []}', replace: true);
+      expect(seen['token'], 'secret-token');
+      expect(seen['type'], 'application/json');
+      expect(jsonDecode(seen['body'] as String), {
+        'data': '{"outbounds": []}',
+        'replace': true,
+      });
     });
 
     test('sends the local token and parses the status', () async {

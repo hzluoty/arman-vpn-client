@@ -160,6 +160,12 @@ func TestNetworkGatewaysFromEngineFile(t *testing.T) {
 	if err := os.WriteFile(old, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	// Keep the legacy file clearly in the past even where the filesystem's
+	// timestamp is rounded ahead of time.Now.
+	past := time.Now().Add(-time.Minute)
+	if err := os.Chtimes(old, past, past); err != nil {
+		t.Fatal(err)
+	}
 	if got := (builtin{}).NetworkGateways(dir, "AS58224"); !slices.Equal(got, []string{"162.159.198.125:443", "162.159.198.131:443"}) {
 		t.Fatalf("gateways %v", got)
 	}

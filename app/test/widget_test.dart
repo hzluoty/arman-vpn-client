@@ -22,6 +22,7 @@ import 'package:arman_vpn/ui/app.dart';
 import 'package:arman_vpn/ui/format.dart' show ltr;
 import 'package:arman_vpn/ui/settings_page.dart'
     show SettingsGroup, pickProgramFile;
+import 'package:arman_vpn/ui/warp_details.dart' show pickWarpConfigFile;
 import 'package:arman_vpn/ui/servers_page.dart' show forgetWarpTest;
 import 'package:arman_vpn/ui/signin_dialog.dart';
 import 'package:arman_vpn/ui/widgets.dart';
@@ -99,6 +100,21 @@ class FakeApi implements CoreApi {
 
   /// Times WARP was tested.
   int warpTests = 0;
+
+  /// Imported WARP configurations, as the core received them.
+  int warpImports = 0;
+  String warpImportData = '';
+  bool? warpImportReplace;
+
+  @override
+  Future<void> importWarp(String data, {bool replace = false}) async {
+    warpImports++;
+    warpImportData = data;
+    warpImportReplace = replace;
+    if (warpInfo != null) {
+      warpInfo = {...warpInfo!, 'imported': true};
+    }
+  }
 
   @override
   Future<WarpTest> warpTest() async {
@@ -5296,6 +5312,71 @@ void _connectingRingTests() {
 
     await tester.pumpWidget(const SizedBox());
     core.dispose();
+  });
+  testWidgets('WARP configuration import: paste, file and replace', (
+    tester,
+  ) async {
+    stillMotion(tester);
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final api = FakeApi()
+      ..warpStatus = {'available': true, 'on': false}
+      ..warpInfo = {'available': true, 'imported': false};
+    final oldPick = pickWarpConfigFile;
+    addTearDown(() => pickWarpConfigFile = oldPick);
+    var filePicks = 0;
+    pickWarpConfigFile = () async {
+      filePicks++;
+      return '{"outbounds": []}';
+    };
+    final core = CoreController(
+      () async => api,
+      pollInterval: const Duration(hours: 1),
+    );
+    await tester.pumpWidget(VpnApp(core: core, settings: AppSettings()));
+    core.start();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('WARP').first);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Import WARP configuration'));
+    await tester.tap(find.text('Import WARP configuration'));
+    await tester.pumpAndSettle();
+    expect(find.text('Configuration text'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField).last,
+      '{\n  "private_key": "fixture"\n}',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Import'));
+    await tester.pumpAndSettle();
+    expect(api.warpImports, 1);
+    expect(api.warpImportReplace, isFalse);
+    expect(api.warpImportData, contains('fixture'));
+    expect(find.text('Imported. Test WARP to check it.'), findsOneWidget);
+    expect(find.text('Replace WARP configuration'), findsOneWidget);
+
+    // Replacing asks first; a file can fill the dialog instead of typing.
+    await tester.ensureVisible(find.text('Replace WARP configuration'));
+    await tester.tap(find.text('Replace WARP configuration'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose file'));
+    await tester.pumpAndSettle();
+    expect(filePicks, 1);
+    await tester.tap(find.widgetWithText(FilledButton, 'Import'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replace the imported WARP configuration?'), findsOneWidget);
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Replace WARP configuration'),
+    );
+    await tester.pumpAndSettle();
+    expect(api.warpImports, 2);
+    expect(api.warpImportReplace, isTrue);
+    expect(api.warpImportData, '{"outbounds": []}');
   });
 }
 

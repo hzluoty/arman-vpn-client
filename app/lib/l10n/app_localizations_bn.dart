@@ -2050,6 +2050,42 @@ class AppLocalizationsBn extends AppLocalizations {
   String get serviceYoutube => 'YouTube';
 
   @override
+  String get warpImport => 'WARP কনফিগারেশন আনুন';
+
+  @override
+  String get warpImportReplace => 'WARP কনফিগারেশন বদলান';
+
+  @override
+  String get warpImportHint => 'একটি Xray MASQUE outbound, v2rayN masque লিংক বা usque config.json পেস্ট করুন, অথবা ফাইল বেছে নিন।';
+
+  @override
+  String get warpImportPaste => 'কনফিগারেশন লেখা';
+
+  @override
+  String get warpImportFile => 'ফাইল বেছে নিন';
+
+  @override
+  String get warpImportEmpty => 'কনফিগারেশন পেস্ট করুন বা ফাইল বেছে নিন।';
+
+  @override
+  String get warpImportImported => 'WARP কনফিগারেশন আনা হয়েছে';
+
+  @override
+  String get warpImportSuccess => 'আনা হয়েছে। যাচাই করতে WARP পরীক্ষা করুন।';
+
+  @override
+  String get warpImportReplaceTitle => 'আনা WARP কনফিগারেশন বদলাবেন?';
+
+  @override
+  String get warpImportReplaceHint => 'VPN বন্ধ থাকতে হবে। নতুন কনফিগারেশন আনা পরিচয় ও নেটওয়ার্ক সেটিংস বদলে দেবে।';
+
+  @override
+  String get warpImportConfirm => 'আনুন';
+
+  @override
+  String get warpImportFileFailed => 'নির্বাচিত ফাইল পড়া যায়নি।';
+
+  @override
   String get warpRules => 'অন্য সাইট';
 
   @override

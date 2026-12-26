@@ -1,12 +1,52 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/android_core.dart';
+import '../core/core_api.dart';
 import '../core/core_controller.dart';
 import '../core/models.dart';
 import '../l10n/app_localizations.dart';
 import 'widgets.dart';
+
+/// The WARP configuration file the user picks: desktop file dialogs, or
+/// Android's document picker. Tests replace it.
+Future<String?> Function() pickWarpConfigFile = () async {
+  if (Platform.isAndroid) {
+    try {
+      final bytes = await AndroidCore.openFile(
+        mimes: const [
+          'application/json',
+          'text/plain',
+          'application/octet-stream',
+        ],
+      );
+      return bytes == null ? null : utf8.decode(bytes);
+    } on PlatformException catch (e) {
+      throw CoreApiException(0, e.message ?? e.code);
+    }
+  }
+  final file = await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'JSON',
+        extensions: ['json', 'txt'],
+        mimeTypes: ['application/json', 'text/plain'],
+        uniformTypeIdentifiers: ['public.json', 'public.plain-text'],
+      ),
+    ],
+  );
+  if (file == null) return null;
+  try {
+    return await file.readAsString();
+  } on FileSystemException catch (e) {
+    throw CoreApiException(0, e.message);
+  }
+};
 
 /// What WARP is doing, under its switch: a card with its state, the way
 /// the connection takes (this network's operator, WARP's Cloudflare data
@@ -16,9 +56,13 @@ class WarpDetails extends StatefulWidget {
   const WarpDetails({
     super.key,
     required this.core,
+    this.onImported,
   });
 
   final CoreController core;
+
+  /// Called after an import so the settings page can read its config again.
+  final Future<void> Function()? onImported;
 
   /// network.warp_only, and how it is changed (null while saving).
   @override
@@ -29,6 +73,7 @@ class _WarpDetailsState extends State<WarpDetails> {
   WarpInfo? _info;
   Timer? _timer;
   bool _testing = false;
+  bool _importing = false;
   WarpTest? _test;
   String _testError = '';
 
@@ -56,6 +101,64 @@ class _WarpDetailsState extends State<WarpDetails> {
       if (mounted) setState(() => _info = info);
     } catch (_) {
       // The core is restarting, or older: the page keeps what it showed.
+    }
+  }
+
+  Future<void> _import() async {
+    final info = _info;
+    if (info == null || _importing) return;
+    final data = await showDialog<String>(
+      context: context,
+      builder: (context) => _WarpImportDialog(replacing: info.imported),
+    );
+    if (data == null || !mounted) return;
+    final replacing = info.imported;
+    if (replacing) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(AppLocalizations.of(context).warpImportReplaceTitle),
+          content: Text(AppLocalizations.of(context).warpImportReplaceHint),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(AppLocalizations.of(context).cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(AppLocalizations.of(context).warpImportReplace),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    setState(() => _importing = true);
+    try {
+      final done = await runShowingErrors(context, () async {
+        await widget.core.call(
+          (api) => api.importWarp(data, replace: replacing),
+        );
+      });
+      if (!done || !mounted) return;
+      _hideTest?.cancel();
+      setState(() {
+        _test = null;
+        _testError = '';
+      });
+      await _read();
+      await widget.core.refresh();
+      await widget.onImported?.call();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).warpImportSuccess),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
     }
   }
 
@@ -97,10 +200,12 @@ class _WarpDetailsState extends State<WarpDetails> {
     }
     final exit = widget.core.status?.exit;
     final test = _test;
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (info.on || info.only) ...[
+          const SizedBox(height: 12),
           FilledButton.tonalIcon(
             onPressed: _testing ? null : _runTest,
             icon: _testing
@@ -141,6 +246,55 @@ class _WarpDetailsState extends State<WarpDetails> {
             ),
           ],
         ],
+        if (info.on || info.only) const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    info.imported
+                        ? Icons.task_alt_rounded
+                        : Icons.file_download_outlined,
+                    size: 18,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      info.imported
+                          ? l.warpImportImported
+                          : l.warpImportHint,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _importing ? null : _import,
+                icon: _importing
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.upload_file_rounded),
+                label: Text(
+                  info.imported ? l.warpImportReplace : l.warpImport,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -512,6 +666,117 @@ class _Log extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+/// The import dialog: the user pastes a configuration or picks a file.
+/// The text is never read from the clipboard or saved by the app.
+class _WarpImportDialog extends StatefulWidget {
+  const _WarpImportDialog({required this.replacing});
+
+  final bool replacing;
+
+  @override
+  State<_WarpImportDialog> createState() => _WarpImportDialogState();
+}
+
+class _WarpImportDialogState extends State<_WarpImportDialog> {
+  final _controller = TextEditingController();
+  String _fileError = '';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickFile() async {
+    final l = AppLocalizations.of(context);
+    setState(() => _fileError = '');
+    try {
+      final data = await pickWarpConfigFile();
+      if (!mounted || data == null) return;
+      _controller.text = data;
+      setState(() {});
+    } on CoreApiException catch (e) {
+      if (mounted) setState(() => _fileError = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _fileError = l.warpImportFileFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(widget.replacing ? l.warpImportReplace : l.warpImport),
+      content: SizedBox(
+        width: 560,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.warpImportHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _controller,
+              minLines: 6,
+              maxLines: 10,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: l.warpImportPaste,
+                alignLabelWithHint: true,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            if (_fileError.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                _fileError,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: _pickFile,
+                icon: const Icon(Icons.file_open_outlined),
+                label: Text(l.warpImportFile),
+              ),
+            ),
+            if (_controller.text.trim().isEmpty)
+              Text(
+                l.warpImportEmpty,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: _controller.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, _controller.text),
+          child: Text(l.warpImportConfirm),
+        ),
+      ],
     );
   }
 }

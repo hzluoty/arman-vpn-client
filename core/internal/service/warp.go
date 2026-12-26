@@ -429,9 +429,10 @@ func (s *dashboardServer) handleWarp(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, struct {
 		WarpStatus
 		warp.Info
+		Imported       bool   `json:"imported"`
 		Network        string `json:"network,omitempty"`
 		NetworkCountry string `json:"network_country,omitempty"`
-	}{warpStatus(n), info, op.name, op.country})
+	}{warpStatus(n), info, warp.HasImportedIdentity(warpDir), op.name, op.country})
 }
 
 // warpStatus is WARP's state in GET /api/status.
@@ -745,6 +746,14 @@ func (d *Daemon) startWarp(ctx context.Context) (string, error) {
 	// A preparation ahead of time gives way: the engine registers by
 	// itself when it has to.
 	d.stopWarpProvision()
+	// Hold the same lock as an import and ahead-of-time registration while
+	// the engine starts, so the imported identity cannot change mid-start.
+	p := &d.warpProvision
+	p.running.Lock()
+	defer p.running.Unlock()
+	if addr := warp.Default.Address(); addr != "" {
+		return addr, nil
+	}
 	key := d.operator(ctx).key
 	d.warpKey.Store(&key)
 	way := evasion.NetworkMemory().Start(warpDir, key)

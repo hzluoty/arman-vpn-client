@@ -2064,6 +2064,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String get serviceYoutube => 'يوتيوب';
 
   @override
+  String get warpImport => 'استيراد إعداد WARP';
+
+  @override
+  String get warpImportReplace => 'استبدال إعداد WARP';
+
+  @override
+  String get warpImportHint => 'الصق منفذ Xray MASQUE أو رابط v2rayN masque أو ملف usque config.json، أو اختر ملفًا.';
+
+  @override
+  String get warpImportPaste => 'نص الإعداد';
+
+  @override
+  String get warpImportFile => 'اختيار ملف';
+
+  @override
+  String get warpImportEmpty => 'الصق إعدادًا أو اختر ملفًا.';
+
+  @override
+  String get warpImportImported => 'تم استيراد إعداد WARP';
+
+  @override
+  String get warpImportSuccess => 'تم الاستيراد. اختبر WARP للتحقق.';
+
+  @override
+  String get warpImportReplaceTitle => 'استبدال إعداد WARP المستورد؟';
+
+  @override
+  String get warpImportReplaceHint => 'يجب إيقاف VPN أولًا. سيحل الإعداد الجديد محل الهوية المستوردة وإعدادات الشبكة.';
+
+  @override
+  String get warpImportConfirm => 'استيراد';
+
+  @override
+  String get warpImportFileFailed => 'تعذرت قراءة الملف المحدد.';
+
+  @override
   String get warpRules => 'مواقع أخرى';
 
   @override

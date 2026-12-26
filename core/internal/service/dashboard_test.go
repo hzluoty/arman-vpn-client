@@ -2,13 +2,19 @@ package service
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -21,6 +27,7 @@ import (
 	"github.com/armanlife/arman-vpn-client/core/internal/guardian"
 	"github.com/armanlife/arman-vpn-client/core/internal/logx"
 	"github.com/armanlife/arman-vpn-client/core/internal/proxy"
+	"github.com/armanlife/arman-vpn-client/core/internal/warp"
 )
 
 // All credentials in this file are local fixtures; the control plane
@@ -758,5 +765,111 @@ func TestSignInProxyOnlyForTheApp(t *testing.T) {
 	}
 	if rec := call(http.MethodDelete, d.localToken); rec.Code != http.StatusOK {
 		t.Fatalf("close: %d %s", rec.Code, rec.Body)
+	}
+}
+
+const testWarpServerPublicKeyPEM = `-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG
+7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+-----END PUBLIC KEY-----`
+
+func testUsqueConfig(t *testing.T, endpoint string) string {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
+	cfg := map[string]any{
+		"private_key":      string(keyPEM),
+		"endpoint_pub_key": testWarpServerPublicKeyPEM,
+		"endpoint_v4":      endpoint,
+		"ipv4":             "172.16.0.2",
+	}
+	data, _ := json.Marshal(cfg)
+	return string(data)
+}
+
+func TestWarpImportHTTPAPI(t *testing.T) {
+	d := newTestDaemon(t)
+	d.localToken = "test-local-token"
+	bin, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	warp.SetBinary(bin)
+	t.Cleanup(func() {
+		warp.SetBinary("")
+		warpActive.Store(false)
+		warpStarting.Store(false)
+		warp.Default.Stop()
+	})
+	handler := newDashboardServer(d).handler()
+	post := func(data string, replace bool, token string) *httptest.ResponseRecorder {
+		t.Helper()
+		body, _ := json.Marshal(map[string]any{"data": data, "replace": replace})
+		req := httptest.NewRequest(http.MethodPost, "/api/warp/import", bytes.NewReader(body))
+		req.Host = "127.0.0.1:10820"
+		req.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			req.Header.Set(localTokenHeader, token)
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		return rec
+	}
+
+	if rec := post("{}", false, ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("without local token: %d %s, want 403", rec.Code, rec.Body)
+	}
+	secret := "SENSITIVE-PRIVATE-MATERIAL"
+	if rec := post(`{"private_key":"`+secret+`"}`, false, d.localToken); rec.Code != http.StatusBadRequest || strings.Contains(rec.Body.String(), secret) {
+		t.Fatalf("bad config leaked or wrong status: %d %s", rec.Code, rec.Body)
+	}
+	if rec := post(string(bytes.Repeat([]byte(" "), 64<<10+1)), false, d.localToken); rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized config: %d %s, want 413", rec.Code, rec.Body)
+	}
+	if rec := post(testUsqueConfig(t, "162.159.198.2"), false, d.localToken); rec.Code != http.StatusConflict {
+		t.Fatalf("import while VPN is on: %d %s, want 409", rec.Code, rec.Body)
+	}
+	d.SetOn(false)
+	warpActive.Store(true)
+	if rec := post(testUsqueConfig(t, "162.159.198.2"), false, d.localToken); rec.Code != http.StatusConflict {
+		t.Fatalf("import while active: %d %s, want 409", rec.Code, rec.Body)
+	}
+	warpActive.Store(false)
+
+	config := testUsqueConfig(t, "162.159.198.2")
+	if rec := post(config, false, d.localToken); rec.Code != http.StatusOK {
+		t.Fatalf("import: %d %s", rec.Code, rec.Body)
+	}
+	if !warp.HasImportedIdentity(warpDir) || d.config().Network.WarpEndpoint != "162.159.198.2:443" {
+		t.Fatalf("import not saved: imported=%v endpoint=%q", warp.HasImportedIdentity(warpDir), d.config().Network.WarpEndpoint)
+	}
+	// A second import needs replace, and replaces the endpoint.
+	if rec := post(testUsqueConfig(t, "162.159.199.2"), false, d.localToken); rec.Code != http.StatusConflict {
+		t.Fatalf("replace without flag: %d %s, want 409", rec.Code, rec.Body)
+	}
+	if rec := post(testUsqueConfig(t, "162.159.199.2"), true, d.localToken); rec.Code != http.StatusOK {
+		t.Fatalf("replace: %d %s", rec.Code, rec.Body)
+	}
+	if got := d.config().Network.WarpEndpoint; got != "162.159.199.2:443" {
+		t.Fatalf("replaced endpoint %q", got)
+	}
+	// GET /warp says imported; neither it nor the log exposes the key or text.
+	req := httptest.NewRequest(http.MethodGet, "/api/warp", nil)
+	req.Host = "127.0.0.1:10820"
+	req.Header.Set(localTokenHeader, d.localToken)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"imported":true`) {
+		t.Fatalf("GET /warp: %d %s", rec.Code, rec.Body)
+	}
+	if strings.Contains(rec.Body.String(), "BEGIN PRIVATE KEY") || strings.Contains(rec.Body.String(), "private_key") {
+		t.Fatalf("GET /warp leaked imported material: %s", rec.Body)
 	}
 }

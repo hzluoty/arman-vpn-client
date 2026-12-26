@@ -2041,6 +2041,42 @@ class AppLocalizationsFa extends AppLocalizations {
   String get serviceYoutube => 'یوتیوب';
 
   @override
+  String get warpImport => 'وارد کردن پیکربندی WARP';
+
+  @override
+  String get warpImportReplace => 'جایگزینی پیکربندی WARP';
+
+  @override
+  String get warpImportHint => 'یک خروجی Xray MASQUE، پیوند v2rayN masque یا فایل usque config.json را جای‌گذاری کنید یا فایل انتخاب کنید.';
+
+  @override
+  String get warpImportPaste => 'متن پیکربندی';
+
+  @override
+  String get warpImportFile => 'انتخاب فایل';
+
+  @override
+  String get warpImportEmpty => 'پیکربندی را جای‌گذاری کنید یا فایل انتخاب کنید.';
+
+  @override
+  String get warpImportImported => 'پیکربندی WARP وارد شد';
+
+  @override
+  String get warpImportSuccess => 'وارد شد. برای بررسی WARP را آزمایش کنید.';
+
+  @override
+  String get warpImportReplaceTitle => 'پیکربندی واردشده WARP جایگزین شود؟';
+
+  @override
+  String get warpImportReplaceHint => 'VPN باید خاموش باشد. پیکربندی جدید هویت واردشده و تنظیمات شبکه را جایگزین می‌کند.';
+
+  @override
+  String get warpImportConfirm => 'وارد کردن';
+
+  @override
+  String get warpImportFileFailed => 'خواندن فایل انتخاب‌شده ممکن نشد.';
+
+  @override
   String get warpRules => 'سایت‌های دیگر';
 
   @override

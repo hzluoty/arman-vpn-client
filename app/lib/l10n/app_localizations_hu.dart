@@ -2070,6 +2070,42 @@ class AppLocalizationsHu extends AppLocalizations {
   String get serviceYoutube => 'YouTube';
 
   @override
+  String get warpImport => 'WARP-konfiguráció importálása';
+
+  @override
+  String get warpImportReplace => 'WARP-konfiguráció cseréje';
+
+  @override
+  String get warpImportHint => 'Illesszen be egy Xray MASQUE kimenetet, v2rayN masque linket vagy usque config.json fájlt, vagy válasszon fájlt.';
+
+  @override
+  String get warpImportPaste => 'Konfigurációs szöveg';
+
+  @override
+  String get warpImportFile => 'Fájl választása';
+
+  @override
+  String get warpImportEmpty => 'Illesszen be konfigurációt vagy válasszon fájlt.';
+
+  @override
+  String get warpImportImported => 'WARP-konfiguráció importálva';
+
+  @override
+  String get warpImportSuccess => 'Importálva. Ellenőrzéshez tesztelje a WARP-ot.';
+
+  @override
+  String get warpImportReplaceTitle => 'Cseréli az importált WARP-konfigurációt?';
+
+  @override
+  String get warpImportReplaceHint => 'A VPN-nek ki kell lennie kapcsolva. Az új konfiguráció lecseréli az importált identitást és hálózati beállításait.';
+
+  @override
+  String get warpImportConfirm => 'Importálás';
+
+  @override
+  String get warpImportFileFailed => 'A kiválasztott fájl nem olvasható.';
+
+  @override
   String get warpRules => 'Más oldalak';
 
   @override

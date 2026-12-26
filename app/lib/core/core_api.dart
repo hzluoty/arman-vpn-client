@@ -270,6 +270,13 @@ class CoreApi {
 
   Future<void> clearWarpLog() => _json('POST', '/api/warp/clear', const {});
 
+  /// Imports a WARP MASQUE configuration; the core parses and validates it.
+  Future<void> importWarp(String data, {bool replace = false}) =>
+      _json('POST', '/api/warp/import', {
+        'data': data,
+        'replace': replace,
+      }, _slow);
+
   /// Sends one request through WARP, starting it for the test if needed.
   Future<WarpTest> warpTest() async => WarpTest.fromJson(
     await _json('POST', '/api/warp/test', const {}, _slowest),

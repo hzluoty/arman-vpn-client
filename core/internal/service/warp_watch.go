@@ -177,13 +177,14 @@ func (d *Daemon) watchDirect(key string) {
 		return
 	}
 	change := d.networkChanges.Load()
+	every, reaches := directCheckEvery, directReaches
 	go func() {
 		defer d.directWatch.Store(false)
 		for {
 			select {
 			case <-d.stop:
 				return
-			case <-time.After(directCheckEvery):
+			case <-time.After(every):
 			}
 			n := d.config().Network
 			if d.networkChanges.Load() != change || !warpActive.Load() || d.isOff() ||
@@ -195,7 +196,7 @@ func (d *Daemon) watchDirect(key string) {
 				return
 			}
 			server, _ := engine.selection()
-			if server.Addr == "" || !directReaches(server.Addr) {
+			if server.Addr == "" || !reaches(server.Addr) {
 				continue
 			}
 			logx.Info("Mozilla's server answers directly again on this network; the next connection tries directly first network=%q", key)

@@ -415,6 +415,11 @@ func (e *Engine) StartWith(dir, network, first string) (string, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
+	if HasImportedIdentity(dir) {
+		if err := EnsureImportedIdentity(dir); err != nil {
+			return "", err
+		}
+	}
 	addr, err := pickPort()
 	if err != nil {
 		return "", err
@@ -606,7 +611,16 @@ func (e *Engine) run(ctx context.Context, bin, dir, addr string, w evasion.Tunne
 	// servers tend to block QUIC too (on a home line in Iran, 2026-12-08,
 	// no HTTP/3 tunnel carried traffic on any gateway, port, or noise). The
 	// last gateway that worked is tried first.
+	imported := HasImportedIdentity(dir)
+	if imported {
+		if err := EnsureImportedIdentity(dir); err != nil {
+			return runEnd{}, fmt.Errorf("the imported WARP identity is unusable: %w", err)
+		}
+	}
 	args := append([]string{"--masque", e.options().transportArg(), "--bind", addr}, w.Args...)
+	if imported {
+		args = append(args, "--masque-config", ImportedIdentityPath(dir), "--tls-verify")
+	}
 	wayEnv, sni, err := e.chooseSNI(runCtx, dir, w)
 	e.sni.Store(&sni)
 	if err != nil {
@@ -618,7 +632,11 @@ func (e *Engine) run(ctx context.Context, bin, dir, addr string, w evasion.Tunne
 	cmd.Dir = dir
 	// The settings made by hand last: they win over the way's own.
 	env := append(append(append([]string{}, engineTuning...), wayEnv...), e.options().env()...)
-	cmd.Env = engineEnv(bin, env...)
+	if imported {
+		cmd.Env = engineEnvFor(bin, dropImportedOverrides(os.Environ()), env...)
+	} else {
+		cmd.Env = engineEnv(bin, env...)
+	}
 	hideWindow(cmd)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -652,12 +670,34 @@ func (e *Engine) run(ctx context.Context, bin, dir, addr string, w evasion.Tunne
 
 // engineEnv is the environment the engine runs in, with extra.
 func engineEnv(bin string, extra ...string) []string {
-	env := append(os.Environ(), "NO_COLOR=1")
+	return engineEnvFor(bin, os.Environ(), extra...)
+}
+
+func engineEnvFor(bin string, base []string, extra ...string) []string {
+	env := append(append([]string{}, base...), "NO_COLOR=1")
 	if runtime.GOOS == "android" {
 		// libaether.so needs libc++_shared.so from the same folder.
 		env = append(env, "LD_LIBRARY_PATH="+filepath.Dir(bin))
 	}
 	return append(env, extra...)
+}
+
+// dropImportedOverrides removes real ECH settings and Zero Trust team
+// variables inherited from the core's environment: an imported identity is
+// tied to its pinned gateway and must not be redirected by a team setting
+// or switched to ECH.
+func dropImportedOverrides(env []string) []string {
+	out := make([]string, 0, len(env))
+	for _, kv := range env {
+		key, _, _ := strings.Cut(kv, "=")
+		key = strings.ToUpper(key)
+		if key == "AETHER_ECH" || strings.HasPrefix(key, "AETHER_ECH_") ||
+			strings.HasPrefix(key, "AETHER_TEAM") || key == "AETHER_MASQUE_CONFIG" || key == "AETHER_TLS_VERIFY" {
+			continue
+		}
+		out = append(out, kv)
+	}
+	return out
 }
 
 // follow reads the engine's log until it ends: the lines that say what

@@ -1973,6 +1973,42 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serviceYoutube => 'YouTube';
 
   @override
+  String get warpImport => '导入 WARP 配置';
+
+  @override
+  String get warpImportReplace => '替换 WARP 配置';
+
+  @override
+  String get warpImportHint => '粘贴 Xray MASQUE 出站、v2rayN masque 链接或 usque config.json，或选择文件。';
+
+  @override
+  String get warpImportPaste => '配置内容';
+
+  @override
+  String get warpImportFile => '选择文件';
+
+  @override
+  String get warpImportEmpty => '请粘贴配置或选择文件。';
+
+  @override
+  String get warpImportImported => '已导入 WARP 配置';
+
+  @override
+  String get warpImportSuccess => '已导入，请测试 WARP';
+
+  @override
+  String get warpImportReplaceTitle => '替换已导入的 WARP 配置？';
+
+  @override
+  String get warpImportReplaceHint => 'VPN 需先关闭。新配置会替换已导入的身份和网络设置。';
+
+  @override
+  String get warpImportConfirm => '导入';
+
+  @override
+  String get warpImportFileFailed => '无法读取所选文件。';
+
+  @override
   String get warpRules => '其他网站';
 
   @override
@@ -4007,6 +4043,42 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get serviceYoutube => 'YouTube';
+
+  @override
+  String get warpImport => '匯入 WARP 設定';
+
+  @override
+  String get warpImportReplace => '取代 WARP 設定';
+
+  @override
+  String get warpImportHint => '貼上 Xray MASQUE 出站、v2rayN masque 連結或 usque config.json，或選擇檔案。';
+
+  @override
+  String get warpImportPaste => '設定內容';
+
+  @override
+  String get warpImportFile => '選擇檔案';
+
+  @override
+  String get warpImportEmpty => '請貼上設定或選擇檔案。';
+
+  @override
+  String get warpImportImported => '已匯入 WARP 設定';
+
+  @override
+  String get warpImportSuccess => '已匯入，請測試 WARP';
+
+  @override
+  String get warpImportReplaceTitle => '要取代已匯入的 WARP 設定嗎？';
+
+  @override
+  String get warpImportReplaceHint => 'VPN 需先關閉。新設定會取代已匯入的身分與網路設定。';
+
+  @override
+  String get warpImportConfirm => '匯入';
+
+  @override
+  String get warpImportFileFailed => '無法讀取所選檔案。';
 
   @override
   String get warpRules => '其他網站';

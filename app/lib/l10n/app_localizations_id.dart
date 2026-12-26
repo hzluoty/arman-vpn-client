@@ -2055,6 +2055,42 @@ class AppLocalizationsId extends AppLocalizations {
   String get serviceYoutube => 'YouTube';
 
   @override
+  String get warpImport => 'Impor konfigurasi WARP';
+
+  @override
+  String get warpImportReplace => 'Ganti konfigurasi WARP';
+
+  @override
+  String get warpImportHint => 'Tempel outbound Xray MASQUE, tautan v2rayN masque, atau usque config.json, atau pilih file.';
+
+  @override
+  String get warpImportPaste => 'Teks konfigurasi';
+
+  @override
+  String get warpImportFile => 'Pilih file';
+
+  @override
+  String get warpImportEmpty => 'Tempel konfigurasi atau pilih file.';
+
+  @override
+  String get warpImportImported => 'Konfigurasi WARP diimpor';
+
+  @override
+  String get warpImportSuccess => 'Diimpor. Uji WARP untuk memeriksanya.';
+
+  @override
+  String get warpImportReplaceTitle => 'Ganti konfigurasi WARP yang diimpor?';
+
+  @override
+  String get warpImportReplaceHint => 'VPN harus dimatikan. Konfigurasi baru menggantikan identitas yang diimpor dan pengaturan jaringannya.';
+
+  @override
+  String get warpImportConfirm => 'Impor';
+
+  @override
+  String get warpImportFileFailed => 'File yang dipilih tidak dapat dibaca.';
+
+  @override
   String get warpRules => 'Situs lain';
 
   @override

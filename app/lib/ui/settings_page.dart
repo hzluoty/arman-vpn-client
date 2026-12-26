@@ -1126,7 +1126,13 @@ class _SettingsPageState extends State<SettingsPage> {
         // The test, the path it found, and the engine's log, under the
         // settings they try.
         const SizedBox(height: 16),
-        WarpDetails(core: _core),
+        WarpDetails(
+          core: _core,
+          onImported: () async {
+            // Keep typed, unsaved WARP fields from being replaced.
+            if (!_warpFields.dirty) await _load();
+          },
+        ),
       ],
     );
   }

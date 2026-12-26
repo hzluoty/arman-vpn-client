@@ -50,6 +50,9 @@ func (d *Daemon) provisionWarp() {
 		return
 	}
 	defer p.running.Unlock()
+	if warp.HasIdentity(warpDir) || warp.Default.Address() != "" {
+		return
+	}
 	p.mu.Lock()
 	if time.Since(p.last) < warpProvisionRetry {
 		p.mu.Unlock()

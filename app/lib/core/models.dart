@@ -122,6 +122,7 @@ class WarpInfo {
       on = _bool(j['on']),
       active = _bool(j['active']),
       ready = _bool(j['ready']),
+      imported = _bool(j['imported']),
       gateway = _str(j['gateway']),
       exit = _str(j['exit']),
       network = _str(j['network']),
@@ -135,6 +136,9 @@ class WarpInfo {
       ];
 
   final bool available, on, active, ready, only;
+
+  /// Whether WARP's identity came from an imported configuration.
+  final bool imported;
 
   /// [network] is this network's operator ("AS44244 Irancell"), "" before
   /// the core looked it up.

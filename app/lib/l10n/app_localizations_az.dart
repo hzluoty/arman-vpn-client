@@ -2057,6 +2057,42 @@ class AppLocalizationsAz extends AppLocalizations {
   String get serviceYoutube => 'YouTube';
 
   @override
+  String get warpImport => 'WARP konfiqurasiyasını idxal et';
+
+  @override
+  String get warpImportReplace => 'WARP konfiqurasiyasını dəyiş';
+
+  @override
+  String get warpImportHint => 'Xray MASQUE outbound, v2rayN masque linki və ya usque config.json yapışdırın və ya fayl seçin.';
+
+  @override
+  String get warpImportPaste => 'Konfiqurasiya mətni';
+
+  @override
+  String get warpImportFile => 'Fayl seç';
+
+  @override
+  String get warpImportEmpty => 'Konfiqurasiya yapışdırın və ya fayl seçin.';
+
+  @override
+  String get warpImportImported => 'WARP konfiqurasiyası idxal edildi';
+
+  @override
+  String get warpImportSuccess => 'İdxal olundu. Yoxlamaq üçün WARP-ı sınayın.';
+
+  @override
+  String get warpImportReplaceTitle => 'İdxal edilmiş WARP konfiqurasiyası dəyişdirilsin?';
+
+  @override
+  String get warpImportReplaceHint => 'VPN söndürülməlidir. Yeni konfiqurasiya idxal edilmiş kimliyi və şəbəkə parametrlərini əvəz edir.';
+
+  @override
+  String get warpImportConfirm => 'İdxal et';
+
+  @override
+  String get warpImportFileFailed => 'Seçilmiş faylı oxumaq mümkün olmadı.';
+
+  @override
   String get warpRules => 'Digər saytlar';
 
   @override

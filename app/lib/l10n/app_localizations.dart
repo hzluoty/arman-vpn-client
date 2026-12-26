@@ -3606,6 +3606,67 @@ abstract class AppLocalizations {
   /// **'YouTube'**
   String get serviceYoutube;
 
+  /// No description provided for @warpImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import WARP configuration'**
+  String get warpImport;
+  /// No description provided for @warpImportReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace WARP configuration'**
+  String get warpImportReplace;
+  /// No description provided for @warpImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an Xray MASQUE outbound, a v2rayN masque link, or an usque config.json, or choose a file.'**
+  String get warpImportHint;
+  /// No description provided for @warpImportPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration text'**
+  String get warpImportPaste;
+  /// No description provided for @warpImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get warpImportFile;
+  /// No description provided for @warpImportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a configuration or choose a file.'**
+  String get warpImportEmpty;
+  /// No description provided for @warpImportImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported WARP configuration'**
+  String get warpImportImported;
+  /// No description provided for @warpImportSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported. Test WARP to check it.'**
+  String get warpImportSuccess;
+  /// No description provided for @warpImportReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the imported WARP configuration?'**
+  String get warpImportReplaceTitle;
+  /// No description provided for @warpImportReplaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN must be off. The new configuration replaces the imported identity and its network settings.'**
+  String get warpImportReplaceHint;
+  /// No description provided for @warpImportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get warpImportConfirm;
+  /// No description provided for @warpImportFileFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the selected file.'**
+  String get warpImportFileFailed;
+
   /// No description provided for @warpRules.
   ///
   /// In en, this message translates to:

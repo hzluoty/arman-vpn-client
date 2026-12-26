@@ -2057,6 +2057,42 @@ class AppLocalizationsTr extends AppLocalizations {
   String get serviceYoutube => 'YouTube';
 
   @override
+  String get warpImport => 'WARP yapılandırmasını içe aktar';
+
+  @override
+  String get warpImportReplace => 'WARP yapılandırmasını değiştir';
+
+  @override
+  String get warpImportHint => 'Bir Xray MASQUE gideni, v2rayN masque bağlantısı veya usque config.json yapıştırın ya da dosya seçin.';
+
+  @override
+  String get warpImportPaste => 'Yapılandırma metni';
+
+  @override
+  String get warpImportFile => 'Dosya seç';
+
+  @override
+  String get warpImportEmpty => 'Yapılandırma yapıştırın veya dosya seçin.';
+
+  @override
+  String get warpImportImported => 'WARP yapılandırması içe aktarıldı';
+
+  @override
+  String get warpImportSuccess => 'İçe aktarıldı. Denetlemek için WARP\'ı test edin.';
+
+  @override
+  String get warpImportReplaceTitle => 'İçe aktarılan WARP yapılandırması değiştirilsin mi?';
+
+  @override
+  String get warpImportReplaceHint => 'VPN kapalı olmalıdır. Yeni yapılandırma içe aktarılan kimliği ve ağ ayarlarını değiştirir.';
+
+  @override
+  String get warpImportConfirm => 'İçe aktar';
+
+  @override
+  String get warpImportFileFailed => 'Seçilen dosya okunamadı.';
+
+  @override
   String get warpRules => 'Diğer siteler';
 
   @override

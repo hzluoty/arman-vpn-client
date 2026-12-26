@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/armanlife/arman-vpn-client/core/internal/evasion"
@@ -81,14 +82,21 @@ func wayName(w evasion.Tunnel) string {
 // those that did not; once one answered, the rest get gatewayCheckMore.
 func pickGateways(ctx context.Context, gateways []string, sni string) (answered, silent []string) {
 	ctx, cancel := context.WithTimeout(ctx, gatewayCheckWait)
-	defer cancel()
+	var wg sync.WaitGroup
+	defer func() {
+		cancel()
+		wg.Wait()
+	}()
 	results := make(chan struct {
 		addr string
 		ok   bool
 	}, len(gateways))
+	probe := probeSNI
 	for _, g := range gateways {
+		wg.Add(1)
 		go func() {
-			_, err := probeSNI(ctx, g, sni)
+			defer wg.Done()
+			_, err := probe(ctx, g, sni)
 			results <- struct {
 				addr string
 				ok   bool
