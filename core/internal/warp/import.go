@@ -5,7 +5,6 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
@@ -453,7 +452,7 @@ func parseV2rayNObject(obj map[string]json.RawMessage) (*ImportedIdentity, error
 	}
 	if s, err := optionalString(k, "network"); err != nil {
 		return nil, errors.New("invalid v2rayN profile network")
-	} else if s = strings.TrimSpace(s); s != "" && !strings.EqualFold(s, "masque") {
+	} else if s = strings.TrimSpace(s); s != "" && !strings.EqualFold(s, "masque") && !strings.EqualFold(s, "raw") {
 		return nil, errors.New("unsupported v2rayN transport: only masque can be imported")
 	}
 	if s, err := optionalString(k, "streamsecurity"); err != nil {
@@ -512,13 +511,16 @@ func parseV2rayNObject(obj map[string]json.RawMessage) (*ImportedIdentity, error
 		return nil, err
 	}
 	ek := lowerKeys(extra)
-	for _, name := range []string{"masquepath", "masqueheaders"} {
-		if r, exists := ek[name]; exists && !rawEmpty(r) {
-			if s, err := optionalRawString(r); err != nil {
-				return nil, errors.New("unsupported custom path or headers in a v2rayN MASQUE profile")
-			} else if s = strings.TrimSpace(s); s != "" && s != "{}" {
-				return nil, errors.New("unsupported custom path or headers in a v2rayN MASQUE profile")
-			}
+	if r, exists := ek["masquepath"]; exists && !rawEmpty(r) {
+		if s, err := optionalRawString(r); err != nil {
+			return nil, errors.New("unsupported custom path in a v2rayN MASQUE profile")
+		} else if s = strings.TrimSpace(s); s != "" && s != "/" {
+			return nil, errors.New("unsupported custom path in a v2rayN MASQUE profile")
+		}
+	}
+	if r, exists := ek["masqueheaders"]; exists && !rawEmpty(r) {
+		if err := validateV2rayNMasqueHeaders(r); err != nil {
+			return nil, err
 		}
 	}
 	privateKey, err := requiredString(ek, "warpprivatekey", "the v2rayN profile has no WARP private key")
@@ -687,13 +689,43 @@ func parsePeerSPKI(s string) ([]byte, error) {
 	if err != nil {
 		return nil, errors.New("invalid WARP server public key")
 	}
-	hash := sha256.Sum256(spki)
-	for _, pin := range masquePins {
-		if hash == pin {
-			return spki, nil
+	return spki, nil
+}
+
+func validateV2rayNMasqueHeaders(r json.RawMessage) error {
+	s, err := optionalRawString(r)
+	if err != nil {
+		return errors.New("unsupported custom headers in a v2rayN MASQUE profile")
+	}
+	s = strings.TrimSpace(s)
+	if s == "" || s == "{}" {
+		return nil
+	}
+	for _, line := range strings.Split(s, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		k, v, ok := strings.Cut(line, ":")
+		if !ok {
+			return errors.New("unsupported custom headers in a v2rayN MASQUE profile")
+		}
+		name := strings.ToLower(strings.TrimSpace(k))
+		val := strings.ToLower(strings.TrimSpace(v))
+		switch name {
+		case "cf-connect-proto":
+			if val != "cf-connect-ip" {
+				return errors.New("unsupported Cf-Connect-Proto header in a v2rayN MASQUE profile")
+			}
+		case "pq-enabled":
+			if val != "true" && val != "false" {
+				return errors.New("unsupported Pq-Enabled header in a v2rayN MASQUE profile")
+			}
+		default:
+			return errors.New("unsupported custom headers in a v2rayN MASQUE profile")
 		}
 	}
-	return nil, errors.New("this WARP server public key is not supported by the engine's pinned keys")
+	return nil
 }
 
 func parseTunnelAddresses(raw []string) (netip.Addr, netip.Addr, error) {

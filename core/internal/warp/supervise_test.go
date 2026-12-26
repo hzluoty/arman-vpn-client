@@ -166,7 +166,6 @@ func TestImportedIdentityEngineArgumentsAndEnvironment(t *testing.T) {
 	for _, want := range []string{
 		"arg=--masque-config",
 		"arg=" + ImportedIdentityPath(dir),
-		"arg=--tls-verify",
 		"AETHER_MASQUE_MTU=1280",
 		"NO_COLOR=1",
 		"AETHER_MASQUE_SNI=chatgpt.com",

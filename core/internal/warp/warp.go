@@ -619,7 +619,7 @@ func (e *Engine) run(ctx context.Context, bin, dir, addr string, w evasion.Tunne
 	}
 	args := append([]string{"--masque", e.options().transportArg(), "--bind", addr}, w.Args...)
 	if imported {
-		args = append(args, "--masque-config", ImportedIdentityPath(dir), "--tls-verify")
+		args = append(args, "--masque-config", ImportedIdentityPath(dir))
 	}
 	wayEnv, sni, err := e.chooseSNI(runCtx, dir, w)
 	e.sni.Store(&sni)

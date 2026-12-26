@@ -363,3 +363,62 @@ func TestImportedIdentityPath(t *testing.T) {
 		t.Fatalf("unexpected identity path: %s", got)
 	}
 }
+
+func TestParseV2rayNRealExportShape(t *testing.T) {
+	_, key64, _ := testClientKey(t)
+	peer, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	peerDER, err := x509.MarshalPKIXPublicKey(&peer.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := map[string]any{
+		"IndexId":        "EJxGNA",
+		"ConfigType":     14,
+		"CoreType":       2,
+		"ConfigVersion":  4,
+		"DisplayLog":     true,
+		"Remarks":        "MASQUE",
+		"Address":        "162.159.197.2",
+		"Port":           443,
+		"Network":        "raw",
+		"StreamSecurity": "tls",
+		"AllowInsecure":  "false",
+		"Sni":            "cloudflareaccess.com",
+		"Alpn":           "h3",
+		"Fingerprint":    "chrome",
+		"MuxEnabled":     false,
+		"AlterId":        0,
+		"ProtoExtraObj": map[string]any{
+			"VmessSecurity":   "auto",
+			"VlessEncryption": "none",
+			"WgMtu":           1280,
+			"MasqueHeaders":   "Cf-Connect-Proto: cf-connect-ip\nPq-Enabled: false",
+			"WarpPublicKey":   base64.StdEncoding.EncodeToString(peerDER),
+			"WarpPrivateKey":  key64,
+			"WarpAddress":     "100.96.0.59/32,2606:4700:cf1:1000::21/128",
+		},
+		"TransportExtraObj": map[string]any{
+			"RawHeaderType": "none",
+		},
+	}
+	link := "v2rayn://masque/" + base64.RawURLEncoding.EncodeToString(mustJSON(t, profile))
+	id, err := ParseImported([]byte(link))
+	if err != nil {
+		t.Fatalf("parse v2rayN export: %v", err)
+	}
+	if id.Endpoint != "162.159.197.2:443" || id.SNI != "cloudflareaccess.com" ||
+		id.Transport != "h3" || !id.TransportSet() ||
+		id.IPv4.String() != "100.96.0.59" || id.IPv6.String() != "2606:4700:cf1:1000::21" {
+		t.Fatalf("unexpected v2rayN import: %+v", id)
+	}
+
+	// Unknown custom headers are still rejected.
+	profile["ProtoExtraObj"].(map[string]any)["MasqueHeaders"] = "Authorization: Bearer secret"
+	badLink := "v2rayn://masque/" + base64.RawURLEncoding.EncodeToString(mustJSON(t, profile))
+	if _, err := ParseImported([]byte(badLink)); err == nil {
+		t.Fatal("expected custom Authorization header to be rejected")
+	}
+}
