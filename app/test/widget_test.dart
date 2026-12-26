@@ -5335,6 +5335,7 @@ void _connectingRingTests() {
       () async => api,
       pollInterval: const Duration(hours: 1),
     );
+    addTearDown(core.dispose);
     await tester.pumpWidget(VpnApp(core: core, settings: AppSettings()));
     core.start();
     await tester.pumpAndSettle();
